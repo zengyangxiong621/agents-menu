@@ -1,0 +1,16 @@
+{
+  "name": "agent-monitor",
+  "version": "0.1.0",
+  "description": "Mac 桌面 Agent 监控插件 — 监控 Claude Code / Codex / Open Code 等 Agent 会话状态的注意力雷达",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:native": "swiftc native/island.swift -o native/island -framework AppKit"
+  },
+  "author": "yx.zeng",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

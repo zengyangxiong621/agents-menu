@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+      }
+      #orb {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: grab;
+      }
+      #orb:active {
+        cursor: grabbing;
+      }
+      #core {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #4a9dff, #0a84ff 60%, #0060d0);
+        box-shadow: 0 2px 14px rgba(10, 132, 255, 0.55), inset 0 1px 3px rgba(255, 255, 255, 0.45);
+        z-index: 2;
+      }
+      .wave {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 54px;
+        height: 54px;
+        margin: -27px 0 0 -27px;
+        border-radius: 50%;
+        background: rgba(10, 132, 255, 0.35);
+        opacity: 0;
+        z-index: 1;
+      }
+      #orb.running #core {
+        animation: pulse 2s ease-in-out infinite;
+      }
+      #orb.running .wave {
+        animation: ripple 2.4s ease-out infinite;
+      }
+      #orb.running .wave:nth-child(2) {
+        animation-delay: 1.2s;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.14);
+        }
+      }
+      @keyframes ripple {
+        0% {
+          transform: scale(1);
+          opacity: 0.5;
+        }
+        100% {
+          transform: scale(2.2);
+          opacity: 0;
+        }
+      }
+      #orb.attn #core {
+        background: radial-gradient(circle at 35% 30%, #ffd34a, #ffcc00 60%, #ff9500);
+        box-shadow: 0 2px 18px rgba(255, 159, 0, 0.75), inset 0 1px 3px rgba(255, 255, 255, 0.5);
+      }
+      #orb.attn .wave {
+        background: rgba(255, 159, 0, 0.4);
+      }
+      #badge {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: #fff;
+        font: 700 24px -apple-system, system-ui, sans-serif;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+        display: none;
+        z-index: 3;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="orb">
+      <div class="wave"></div>
+      <div class="wave"></div>
+      <div id="core"></div>
+      <div id="badge"></div>
+    </div>
+    <script>
+      const orb = document.getElementById('orb');
+      const badge = document.getElementById('badge');
+      let dragging = false;
+      let moved = 0;
+      let lx = 0;
+      let ly = 0;
+      orb.addEventListener('mousedown', (e) => {
+        dragging = true;
+        moved = 0;
+        lx = e.screenX;
+        ly = e.screenY;
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const dx = e.screenX - lx;
+        const dy = e.screenY - ly;
+        if (dx || dy) {
+          moved += Math.abs(dx) + Math.abs(dy);
+          window.am.moveOrb(dx, dy);
+          lx = e.screenX;
+          ly = e.screenY;
+        }
+      });
+      window.addEventListener('mouseup', () => {
+        if (dragging && moved < 5) window.am.setSettings({ mode: 'panel' }); // 无位移单击 → 展开
+        dragging = false;
+      });
+      window.am.onSessions((d) => {
+        const s = d.summary || {};
+        orb.classList.toggle('running', (s.working || 0) > 0);
+        orb.classList.toggle('attn', (s.attention || 0) > 0);
+        const n = s.attention || 0;
+        badge.textContent = n > 0 ? n : '';
+        badge.style.display = n > 0 ? 'flex' : 'none';
+      });
+    </script>
+  </body>
+</html>

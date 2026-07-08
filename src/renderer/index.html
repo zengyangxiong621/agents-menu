@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Agent Monitor</title>
+  </head>
+  <body data-theme="dark">
+    <div class="hud">
+      <!-- 顶部条（可拖动） -->
+      <header class="titlebar drag">
+        <span class="brand">◉ Agents</span>
+        <span class="summary" id="summary"></span>
+        <span class="actions nodrag">
+          <button id="btn-orb" title="圆球">●</button>
+          <button id="btn-compact" title="灵动岛">▬</button>
+          <button id="btn-settings" title="设置">⚙</button>
+          <button id="btn-hide" title="隐藏">✕</button>
+        </span>
+      </header>
+
+      <!-- 会话列表 -->
+      <main class="list" id="list"></main>
+
+      <!-- 迷你条（灵动岛模式） -->
+      <div class="mini nodrag" id="mini">
+        <span class="mini-attn" id="mini-attn"></span>
+        <span class="mini-work" id="mini-work"></span>
+        <span class="mini-cost" id="mini-cost"></span>
+      </div>
+
+      <!-- 圆球形态：波动=有 Agent 在跑，可拖动，单击展开 -->
+      <div class="orb nodrag" id="orb">
+        <div class="orb-wave"></div>
+        <div class="orb-wave"></div>
+        <div class="orb-core"></div>
+        <div class="orb-badge" id="orb-badge"></div>
+      </div>
+
+      <!-- 设置面板 -->
+      <section class="settings hidden" id="settings">
+        <div class="settings-head drag">
+          <span>设置</span>
+          <button id="btn-settings-close" class="nodrag">返回</button>
+        </div>
+        <div class="settings-body">
+          <div class="group">
+            <div class="group-title">监控的 Agent</div>
+            <label><input type="checkbox" data-prov="claude" /> Claude Code</label>
+            <label><input type="checkbox" data-prov="codex" /> Codex <span class="beta">Beta</span></label>
+            <label><input type="checkbox" data-prov="opencode" /> Open Code <span class="beta">Beta</span></label>
+            <label><input type="checkbox" data-prov="cursor" /> Cursor <span class="beta">Beta</span></label>
+          </div>
+          <div class="group">
+            <div class="group-title">通知</div>
+            <label><input type="checkbox" id="set-notify" /> 需注意力时通知</label>
+            <label><input type="checkbox" id="set-sound" /> 播放提示音</label>
+          </div>
+          <div class="group">
+            <div class="group-title">窗口</div>
+            <label><input type="checkbox" id="set-ontop" /> 始终置顶</label>
+            <label><input type="checkbox" id="set-desktop" /> 贴桌面层（不抢占顶层）</label>
+            <label><input type="checkbox" id="set-group" /> 按项目分组显示</label>
+            <label>主题
+              <select id="set-theme">
+                <option value="system">跟随系统</option>
+                <option value="dark">深色</option>
+                <option value="light">浅色</option>
+              </select>
+            </label>
+            <label>Idle 阈值(秒) <input type="number" id="set-idle" min="30" step="30" /></label>
+            <label>显示近(分钟) <input type="number" id="set-since" min="5" step="5" /></label>
+          </div>
+          <div class="group">
+            <div class="group-title">Claude Code Hook（精确捕获"等待确认"）</div>
+            <div class="hook-status" id="hook-status">检测中…</div>
+            <div class="hook-desc">安装后会向 <code>~/.claude/settings.json</code> 追加只读监听 hook（已自动备份，可一键卸载）。</div>
+            <div class="hook-btns">
+              <button id="btn-hook-install">安装 Hook</button>
+              <button id="btn-hook-uninstall">卸载</button>
+            </div>
+          </div>
+          <div class="group">
+            <div class="group-title">今日 & 历史</div>
+            <div id="history"></div>
+          </div>
+          <div class="foot">Agent Monitor v0.1 · 本机监控，数据不外传</div>
+        </div>
+      </section>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

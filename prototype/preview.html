@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="/src/renderer/styles.css" />
+    <title>Agent Monitor — Preview</title>
+    <style>
+      body { padding: 0; }
+      .hud { max-width: 340px; margin: 0 auto; height: 460px; }
+    </style>
+  </head>
+  <body data-theme="dark">
+    <div class="hud">
+      <header class="titlebar drag">
+        <span class="brand">◉ Agents</span>
+        <span class="summary" id="summary"></span>
+        <span class="actions nodrag">
+          <button id="btn-orb" title="圆球">●</button>
+          <button id="btn-compact" title="灵动岛">▬</button>
+          <button id="btn-settings" title="设置">⚙</button>
+          <button id="btn-hide" title="隐藏">✕</button>
+        </span>
+      </header>
+      <main class="list" id="list"></main>
+      <div class="mini nodrag" id="mini">
+        <span class="mini-attn" id="mini-attn"></span>
+        <span class="mini-work" id="mini-work"></span>
+        <span class="mini-cost" id="mini-cost"></span>
+      </div>
+
+      <div class="orb nodrag" id="orb">
+        <div class="orb-wave"></div>
+        <div class="orb-wave"></div>
+        <div class="orb-core"></div>
+        <div class="orb-badge" id="orb-badge"></div>
+      </div>
+      <section class="settings hidden" id="settings">
+        <div class="settings-head drag"><span>设置</span><button id="btn-settings-close" class="nodrag">返回</button></div>
+        <div class="settings-body">
+          <div class="group">
+            <div class="group-title">监控的 Agent</div>
+            <label><input type="checkbox" data-prov="claude" /> Claude Code</label>
+            <label><input type="checkbox" data-prov="codex" /> Codex <span class="beta">Beta</span></label>
+            <label><input type="checkbox" data-prov="opencode" /> Open Code <span class="beta">Beta</span></label>
+            <label><input type="checkbox" data-prov="cursor" /> Cursor <span class="beta">Beta</span></label>
+          </div>
+          <div class="group">
+            <div class="group-title">通知</div>
+            <label><input type="checkbox" id="set-notify" /> 需注意力时通知</label>
+            <label><input type="checkbox" id="set-sound" /> 播放提示音</label>
+          </div>
+          <div class="group">
+            <div class="group-title">窗口</div>
+            <label><input type="checkbox" id="set-ontop" /> 始终置顶</label>
+            <label><input type="checkbox" id="set-desktop" /> 贴桌面层（不抢占顶层）</label>
+            <label><input type="checkbox" id="set-group" /> 按项目分组显示</label>
+            <label>主题 <select id="set-theme"><option value="system">跟随系统</option><option value="dark">深色</option><option value="light">浅色</option></select></label>
+            <label>Idle 阈值(秒) <input type="number" id="set-idle" /></label>
+            <label>显示近(分钟) <input type="number" id="set-since" /></label>
+          </div>
+          <div class="group">
+            <div class="group-title">Claude Code Hook（精确捕获"等待确认"）</div>
+            <div class="hook-status" id="hook-status">检测中…</div>
+            <div class="hook-desc">安装后会向 <code>~/.claude/settings.json</code> 追加只读监听 hook（已自动备份，可一键卸载）。</div>
+            <div class="hook-btns"><button id="btn-hook-install">安装 Hook</button><button id="btn-hook-uninstall">卸载</button></div>
+          </div>
+          <div class="group">
+            <div class="group-title">今日 & 历史</div>
+            <div id="history"></div>
+          </div>
+          <div class="foot">Agent Monitor v0.1 · 本机监控，数据不外传</div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // —— mock window.am（仅预览用）——
+      const mockSettings = { enabled: { claude: true, codex: true, opencode: true, cursor: true }, notifications: true, sound: true, alwaysOnTop: true, desktopLevel: false, idleSec: 300, sinceMin: 120, theme: 'dark', compact: false, groupByProject: false };
+      const MOCK = [
+        { key: 'claude:1', provider: 'claude', projectName: 'analytiker', status: 'Waiting', attention: true, reason: 'permission_prompt', summary: '是否允许执行 rm -rf node_modules && npm ci?', silentSec: 45, tokensIo: 128000, costUsd: 2.34, gitBranch: 'main', inferred: false },
+        { key: 'claude:2', provider: 'claude', projectName: 'feed-core', status: 'Error', attention: true, summary: '构建失败: TS2345 类型不匹配', silentSec: 120, tokensIo: 88000, costUsd: 1.1, gitBranch: 'fix/api', inferred: false },
+        { key: 'codex:1', provider: 'codex', projectName: 'wechat-bot', status: 'Done', attention: true, summary: '生成微信群聊天截图', silentSec: 8, tokensIo: 0, costUsd: 0, inferred: false },
+        { key: 'claude:3', provider: 'claude', projectName: 'agent-monitor', status: 'Working', attention: false, summary: '实现 Electron 透明 HUD 窗口', silentSec: 3, tokensIo: 54000, costUsd: 6.38, gitBranch: 'main', inferred: false },
+        { key: 'cursor:1', provider: 'cursor', projectName: '报表组件', status: 'Working', attention: false, summary: '重构报表组件支持 drilldown', silentSec: 20, tokensIo: 0, costUsd: 0, inferred: false },
+        { key: 'opencode:1', provider: 'opencode', projectName: 'renderer', status: 'Idle', attention: false, summary: '重构状态机融合逻辑', silentSec: 640, tokensIo: 0, costUsd: 0, inferred: false },
+      ];
+      let sessCb = null;
+      window.am = {
+        getSettings: () => Promise.resolve(mockSettings),
+        setSettings: (p) => { Object.assign(mockSettings, p); return Promise.resolve(mockSettings); },
+        getHistory: () => Promise.resolve({ dailyCost: { '2026-07-02': 3.1, '2026-07-03': 8.4, '2026-07-04': 5.2, '2026-07-05': 12.9, '2026-07-06': 7.7, '2026-07-07': 15.1, '2026-07-08': 12.4 }, ended: [{ projectName: 'analytiker', costUsd: 4.2 }, { projectName: 'editor', costUsd: 2.1 }] }),
+        hooksStatus: () => Promise.resolve({ installed: true }),
+        onSessions: (cb) => { sessCb = cb; },
+        onSettings: () => {},
+        focus: () => {}, reveal: () => {}, openTranscript: () => {}, installHooks: () => Promise.resolve(), uninstallHooks: () => Promise.resolve(), hide: () => {}, moveOrb: () => {},
+      };
+      window.addEventListener('load', () => setTimeout(() => sessCb && sessCb({ sessions: MOCK, summary: { attention: 3, working: 2, todayCost: 12.4 } }), 120));
+    </script>
+    <script src="/src/renderer/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Compiled binaries
+native/island
+
+# Local tool config
+.claude/
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
